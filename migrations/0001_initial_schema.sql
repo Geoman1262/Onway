@@ -1,6 +1,6 @@
 -- ONWAY initial data model.
 -- No names, phone numbers, email addresses, or message archives are stored.
--- Message rows are transient and must be deleted when a conversation ends.
+-- Conversation message bodies are never stored in D1; only pending contact-request text is stored.
 
 CREATE TABLE accounts (
   id TEXT PRIMARY KEY,
