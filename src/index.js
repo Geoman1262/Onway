@@ -59,7 +59,23 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (url.pathname === "/api/health") {
+    // Public contact page opened by scanning an ONWAY QR.
+    if (url.pathname.startsWith("/c/") && request.method === "GET") {
+      const qrToken = decodeURIComponent(url.pathname.slice(3));
+      if (!/^[A-Za-z0-9_-]{32,64}$/.test(qrToken)) return new Response("This ONWAY address is not valid.", { status: 404 });
+      const owner = await env.DB.prepare("SELECT id, requests_paused, status FROM accounts WHERE qr_token = ?").bind(qrToken).first();
+      if (!owner || owner.status !== "active") return new Response("This QR Code is no longer active.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+      if (owner.requests_paused) return new Response("Contact requests are temporarily paused.", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+      const page = \`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0A1F44"><title>Contact via ONWAY</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#081a37;color:#f5f8ff;font:16px/1.5 Arial,sans-serif;display:grid;place-items:center;padding:20px}.card{width:min(100%,480px);background:#102b55;border:1px solid #24456f;border-radius:20px;padding:26px}h1{margin:0 0 8px;font-size:28px}.muted{color:#a9bad5}textarea{width:100%;min-height:130px;resize:vertical;background:#071a36;color:#fff;border:1px solid #2b4c76;border-radius:12px;padding:13px;font:inherit}button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#00D4FF,#3B6EFF);color:#04152f;font-weight:700;font-size:16px}#status{margin-top:14px;color:#a9bad5;white-space:pre-wrap}</style><main class="card"><h1>ONWAY</h1><p class="muted">Send a short contact request. Your phone number and personal details are not shared.</p><form id="request"><label for="message">Your message (up to 200 characters)</label><p><textarea id="message" maxlength="200" required placeholder="Write your request…"></textarea></p><button id="send">Send request</button></form><p id="status" role="status"></p></main><script>
+const form=document.getElementById('request'),status=document.getElementById('status'),button=document.getElementById('send'),qrToken="__QR_TOKEN__";
+let visitorId=localStorage.getItem('onway_visitor_id');
+if(!visitorId){visitorId=crypto.randomUUID();localStorage.setItem('onway_visitor_id',visitorId);}
+form.addEventListener('submit',async event=>{event.preventDefault();const message=document.getElementById('message').value.trim();if(!message){status.textContent='Please enter a message.';return;}button.disabled=true;status.textContent='Sending…';try{const response=await fetch('/api/contact-requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({qrToken,visitorId,message})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Request could not be sent.');form.hidden=true;status.textContent='Your request has been sent. The owner must accept it before a conversation can begin.';}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+</script></html>\`.replace("__QR_TOKEN__", JSON.stringify(qrToken));
+      return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
+    }
+
+
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       return json({ service: "ONWAY API", status: "ready", stage: "account-foundation" });
     }
@@ -125,6 +141,32 @@ export default {
         });
       } catch {
         return json({ error: "Account lookup unavailable" }, 503);
+      }
+    }
+
+    if (url.pathname === "/api/contact-requests" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const qrToken = typeof body.qrToken === "string" ? body.qrToken : "";
+        const visitorId = typeof body.visitorId === "string" ? body.visitorId : "";
+        const message = typeof body.message === "string" ? body.message.trim() : "";
+        if (!/^[A-Za-z0-9_-]{32,64}$/.test(qrToken) || !/^[0-9a-f-]{36}$/i.test(visitorId) || message.length < 1 || message.length > 200) return json({ error: "Please provide a valid message." }, 400);
+        const owner = await env.DB.prepare("SELECT id, status, requests_paused, request_expiry_hours FROM accounts WHERE qr_token = ?").bind(qrToken).first();
+        if (!owner || owner.status !== "active") return json({ error: "This QR Code is no longer active." }, 404);
+        if (owner.requests_paused) return json({ error: "Contact requests are temporarily paused." }, 403);
+        const now = Math.floor(Date.now() / 1000);
+        await env.DB.prepare("UPDATE contact_requests SET status = 'expired' WHERE owner_account_id = ? AND visitor_id = ? AND status IN ('pending','viewed') AND expires_at <= ?").bind(owner.id, visitorId, now).run();
+        const blocked = await env.DB.prepare("SELECT 1 AS blocked FROM visitor_blocks WHERE owner_account_id = ? AND visitor_id = ?").bind(owner.id, visitorId).first();
+        if (blocked) return json({ error: "You cannot send a request to this ONWAY address." }, 403);
+        const existing = await env.DB.prepare("SELECT id FROM contact_requests WHERE owner_account_id = ? AND visitor_id = ? AND status IN ('pending','viewed') AND expires_at > ?").bind(owner.id, visitorId, now).first();
+        if (existing) return json({ error: "You already have a pending request to this address." }, 409);
+        await env.DB.prepare("INSERT OR IGNORE INTO visitors (id, created_at) VALUES (?, ?)").bind(visitorId, now).run();
+        const requestId = crypto.randomUUID();
+        const expiresAt = now + (Number(owner.request_expiry_hours) || 1) * 3600;
+        await env.DB.prepare("INSERT INTO contact_requests (id, owner_account_id, visitor_id, message, status, created_at, expires_at) VALUES (?, ?, ?, ?, 'pending', ?, ?)").bind(requestId, owner.id, visitorId, message, now, expiresAt).run();
+        return json({ status: "pending" }, 201);
+      } catch {
+        return json({ error: "The request could not be sent. Please try again." }, 503);
       }
     }
 
