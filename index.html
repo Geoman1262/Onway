@@ -77,8 +77,8 @@ body.light .panel{background:#fff;box-shadow:0 12px 35px #19375b12}body.light .g
       <div class="row" style="justify-content:center;margin-top:16px;flex-wrap:wrap">
         <button class="primary" id="downloadBtn" data-en="Download QR" data-ar="تنزيل QR">Download QR</button>
       </div>
-      <p class="tiny" style="margin:12px 0 0" data-en="Your unique QR identifier is stored securely. Visitor contact requests will be enabled in the next development stage."
-         data-ar="تم تخصيص معرّف QR فريد لحسابك. سيتم تفعيل استقبال طلبات الزوار في المرحلة التطويرية التالية.">Prototype QR contains a demo identifier. A live ONWAY address is assigned after domain and backend setup.</p>
+      <p class="tiny" style="margin:12px 0 0" data-en="Your QR opens a private contact request page. The owner must accept before a conversation can begin."
+         data-ar="يفتح رمز QR صفحة طلب تواصل خاصة. يجب أن يوافق صاحب الحساب قبل بدء المحادثة.">Prototype QR contains a demo identifier. A live ONWAY address is assigned after domain and backend setup.</p>
     </div>
     <div class="panel stack">
       <div>
@@ -154,7 +154,7 @@ function render(){
 }
 function renderQR(){
  $('qrcode').innerHTML='';
- const payload='ONWAY:'+account.qrToken;
+ const payload=location.origin+'/c/'+encodeURIComponent(account.qrToken);
  $('tokenText').textContent=t('Private QR address assigned','تم تخصيص عنوان QR خاص بك');
  if(window.QRCode){new QRCode($('qrcode'),{text:payload,width:240,height:240,colorDark:'#0A1F44',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}
  else $('qrcode').innerHTML='<span style="color:#234;text-align:center">QR library unavailable. Connect to the internet to display your QR.</span>';
@@ -180,7 +180,7 @@ $('logoutBtn').onclick=async()=>{
  try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'});}catch{}
  account=null;render();
 };
-$('downloadBtn').onclick=()=>{const c=$('qrcode').querySelector('canvas');if(!c){alert(t('QR is not ready.','رمز QR غير جاهز.'));return}const a=document.createElement('a');a.download='ONWAY-demo-QR.png';a.href=c.toDataURL('image/png');a.click()};
+$('downloadBtn').onclick=()=>{const c=$('qrcode').querySelector('canvas');if(!c){alert(t('QR is not ready.','رمز QR غير جاهز.'));return}const a=document.createElement('a');a.download='ONWAY-QR.png';a.href=c.toDataURL('image/png');a.click()};
 $('pauseBtn').onclick=()=>{paused=!paused;localStorage.setItem('onway_paused',paused);applyLang()};
 $('expiry').onchange=e=>{expiry=e.target.value;localStorage.setItem('onway_expiry',expiry)};
 $('scheduleBtn').onclick=()=>{const s=$('pauseStart').value,e=$('pauseEnd').value;if(!s||!e||new Date(e)<=new Date(s)){alert(t('Choose a valid start and end time.','يرجى اختيار وقت بداية ونهاية صحيحين.'));return}localStorage.setItem('onway_schedule',JSON.stringify({s,e}));$('scheduleText').textContent=t('Schedule saved on this device (prototype only).','تم حفظ الجدولة على هذا الجهاز (نموذج أولي فقط).')};
