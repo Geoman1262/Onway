@@ -84,7 +84,7 @@ form.addEventListener('submit',async event=>{
     const response=await fetch('/api/contact-requests',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({qrToken,visitorId,message})});
     let data={};
     try{data=await response.json();}catch{}
-    if(!response.ok)throw new Error((data.error||('Request failed (HTTP '+response.status+').'))+(data.traceId?' Reference: '+data.traceId:''));
+    if(!response.ok)throw new Error((data.error||('Request failed (HTTP '+response.status+').'))+(data.stage?' Stage: '+data.stage:'')+(data.reason?' Reason: '+data.reason:'')+(data.traceId?' Reference: '+data.traceId:''));
     form.hidden=true;
     status.textContent='Your request has been sent. The owner must accept it before a conversation can begin.';
   }catch(error){
