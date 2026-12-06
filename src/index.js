@@ -225,7 +225,14 @@ form.addEventListener('submit',async event=>{
         const expiresAt = now + (Number(owner.request_expiry_hours) || 1) * 3600;
         stage = "insert_request";
         await env.DB.prepare("INSERT INTO contact_requests (id, owner_account_id, visitor_id, message, status, created_at, expires_at) VALUES (?, ?, ?, ?, 'pending', ?, ?)").bind(requestId, owner.id, visitorId, message, now, expiresAt).run();
-        return json({ status: "pending", traceId }, 201);
+        stage = "verify_saved_request";
+        const saved = await env.DB.prepare("SELECT id, status FROM contact_requests WHERE id = ? AND owner_account_id = ?").bind(requestId, owner.id).first();
+        if (!saved || saved.status !== "pending") {
+          console.error(JSON.stringify({ event: "onway_contact_request_not_confirmed", traceId, stage }));
+          return json({ error: "The request was received but could not be confirmed. Please try again.", traceId, stage }, 503);
+        }
+        console.log(JSON.stringify({ event: "onway_contact_request_saved", traceId, stage, status: saved.status }));
+        return json({ status: "pending", requestId, traceId }, 201);
       } catch (error) {
         console.error(JSON.stringify({
           event: "onway_contact_request_failed",
@@ -233,7 +240,7 @@ form.addEventListener('submit',async event=>{
           stage,
           errorName: error && error.name ? String(error.name) : "UnknownError"
         }));
-        return json({ error: "The request could not be sent. Please try again.", traceId }, 503);
+        return json({ error: "The request could not be sent. Please try again.", traceId, stage }, 503);
       }
     }
 
