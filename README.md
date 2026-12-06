@@ -9,18 +9,21 @@ This branch adds the first Worker entry point and the initial D1 schema. The pro
 - `migrations/0001_initial_schema.sql` defines the initial data model.
 - Real accounts, contact requests, live messaging, push notifications, and scheduled pause execution are **not live yet**.
 
-## Before deployment
-1. In Cloudflare Dashboard, open **Workers & Pages → D1 SQL Database → Create database**.
-2. Name it `onway-db`.
-3. Copy the database ID shown by Cloudflare.
-4. Add a D1 binding in the Worker's **Settings → Bindings**:
-   - Type: D1 database
-   - Variable name: `DB`
-   - Database: `onway-db`
-5. Configure Git integration to deploy branch `backend-foundation` as a staging/preview Worker, not production `main`.
+## Database separation
+- `onway-db` is reserved for the production Worker.
+- `onway-preview-db` is reserved for Worker Previews and staging tests.
+- Never point a Preview at the production database. Previews sharing a D1 database ID also share its rows and schema.
+
+Create both databases in Cloudflare D1 if they do not already exist. Configure the production D1 binding as `DB` using `onway-db`. Configure the Preview D1 binding as `DB` using `onway-preview-db`, then copy the Preview binding configuration into `wrangler.jsonc` under `previews.d1_databases`.
 
 ## Apply the schema
-From a local clone of this repository, run:
+Apply the migration to the Preview database first:
+
+```bash
+npx wrangler d1 migrations apply onway-preview-db --remote
+```
+
+After staging is verified, apply it separately to production:
 
 ```bash
 npx wrangler d1 migrations apply onway-db --remote
@@ -29,7 +32,7 @@ npx wrangler d1 migrations apply onway-db --remote
 The migration folder is `migrations/`. Verify the tables in Cloudflare D1 before proceeding.
 
 ## Deploy and test staging
-The Git-connected build command is currently empty and deploy command is `npx wrangler deploy`. Ensure the build runs from the repository root and that this `wrangler.jsonc` is used. Deploy only `backend-foundation` to a staging Worker first.
+The Git-connected build command is currently empty and deploy command is `npx wrangler preview`. Ensure the build runs from the repository root and that this `wrangler.jsonc` is used.
 
 Then test:
 
@@ -37,12 +40,4 @@ Then test:
 curl https://YOUR-STAGING-WORKER.workers.dev/api/health
 ```
 
-Expected response:
-
-```json
-{"service":"ONWAY API","status":"ready","stage":"backend-foundation"}
-```
-
 Do not merge this branch into `main` until staging is verified. Do not use real user data with this foundation.
-
-<!-- Preview build trigger -->
