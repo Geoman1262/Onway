@@ -191,28 +191,43 @@ form.addEventListener('submit',async event=>{
     }
 
     if (url.pathname === "/api/contact-requests" && request.method === "POST") {
+      const traceId = crypto.randomUUID();
+      let stage = "read_body";
       try {
         const body = await request.json();
+        stage = "validate_input";
         const qrToken = typeof body.qrToken === "string" ? body.qrToken : "";
         const visitorId = typeof body.visitorId === "string" ? body.visitorId : "";
         const message = typeof body.message === "string" ? body.message.trim() : "";
-        if (!/^[A-Za-z0-9_-]{32,64}$/.test(qrToken) || !/^[0-9a-f-]{36}$/i.test(visitorId) || message.length < 1 || message.length > 200) return json({ error: "Please provide a valid message." }, 400);
+        if (!/^[A-Za-z0-9_-]{32,64}$/.test(qrToken) || !/^[0-9a-f-]{36}$/i.test(visitorId) || message.length < 1 || message.length > 200) return json({ error: "Please provide a valid message.", traceId }, 400);
+        stage = "lookup_owner";
         const owner = await env.DB.prepare("SELECT id, status, requests_paused, request_expiry_hours FROM accounts WHERE qr_token = ?").bind(qrToken).first();
-        if (!owner || owner.status !== "active") return json({ error: "This QR Code is no longer active." }, 404);
-        if (owner.requests_paused) return json({ error: "Contact requests are temporarily paused." }, 403);
+        if (!owner || owner.status !== "active") return json({ error: "This QR Code is no longer active.", traceId }, 404);
+        if (owner.requests_paused) return json({ error: "Contact requests are temporarily paused.", traceId }, 403);
         const now = Math.floor(Date.now() / 1000);
+        stage = "expire_previous_requests";
         await env.DB.prepare("UPDATE contact_requests SET status = 'expired' WHERE owner_account_id = ? AND visitor_id = ? AND status IN ('pending','viewed') AND expires_at <= ?").bind(owner.id, visitorId, now).run();
+        stage = "check_block";
         const blocked = await env.DB.prepare("SELECT 1 AS blocked FROM visitor_blocks WHERE owner_account_id = ? AND visitor_id = ?").bind(owner.id, visitorId).first();
-        if (blocked) return json({ error: "You cannot send a request to this ONWAY address." }, 403);
+        if (blocked) return json({ error: "You cannot send a request to this ONWAY address.", traceId }, 403);
+        stage = "check_duplicate";
         const existing = await env.DB.prepare("SELECT id FROM contact_requests WHERE owner_account_id = ? AND visitor_id = ? AND status IN ('pending','viewed') AND expires_at > ?").bind(owner.id, visitorId, now).first();
-        if (existing) return json({ error: "You already have a pending request to this address." }, 409);
+        if (existing) return json({ error: "You already have a pending request to this address.", traceId }, 409);
+        stage = "save_visitor";
         await env.DB.prepare("INSERT OR IGNORE INTO visitors (id, created_at) VALUES (?, ?)").bind(visitorId, now).run();
         const requestId = crypto.randomUUID();
         const expiresAt = now + (Number(owner.request_expiry_hours) || 1) * 3600;
+        stage = "insert_request";
         await env.DB.prepare("INSERT INTO contact_requests (id, owner_account_id, visitor_id, message, status, created_at, expires_at) VALUES (?, ?, ?, ?, 'pending', ?, ?)").bind(requestId, owner.id, visitorId, message, now, expiresAt).run();
-        return json({ status: "pending" }, 201);
-      } catch {
-        return json({ error: "The request could not be sent. Please try again." }, 503);
+        return json({ status: "pending", traceId }, 201);
+      } catch (error) {
+        console.error(JSON.stringify({
+          event: "onway_contact_request_failed",
+          traceId,
+          stage,
+          errorName: error && error.name ? String(error.name) : "UnknownError"
+        }));
+        return json({ error: "The request could not be sent. Please try again.", traceId }, 503);
       }
     }
 
