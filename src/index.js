@@ -75,9 +75,9 @@ form.addEventListener('submit',async event=>{event.preventDefault();const messag
       return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
     }
 
-
+    if (url.pathname === "/api/health") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
-      return json({ service: "ONWAY API", status: "ready", stage: "account-foundation" });
+      return json({ service: "ONWAY API", status: "ready", stage: "qr-contact-requests" });
     }
 
     if (url.pathname === "/api/db-health") {
