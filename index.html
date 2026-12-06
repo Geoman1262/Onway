@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0A1F44">
+<meta name="description" content="ONWAY — Your Private Way to Connect.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>ONWAY — Your Private Way to Connect</title>
+<style>
+:root{--navy:#0A1F44;--cyan:#00D4FF;--blue:#3B6EFF;--white:#F5F8FF;--panel:#102b55;--panel2:#0d2448;--muted:#a9bad5;--line:#24456f;--danger:#ff647c}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#06152f,#0a1f44 55%,#07172f);color:var(--white);font:16px/1.45 Montserrat,Inter,Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer;border:0}
+.wrap{max-width:980px;margin:auto;padding:22px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.06em;font-size:24px}.mark{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;color:var(--navy);font-size:22px;font-weight:900;clip-path:polygon(0 0,100% 0,100% 80%,25% 80%,0 100%)}
+.top-actions{display:flex;gap:8px}.ghost,.secondary{background:#102c54;border:1px solid #28527f;color:var(--white);padding:10px 13px;border-radius:12px}
+.primary{background:linear-gradient(100deg,var(--cyan),var(--blue));color:#04152f;font-weight:800;padding:13px 18px;border-radius:13px}
+.danger{background:#48253b;border:1px solid #8d3e5b;color:#ffdbe3;padding:10px 13px;border-radius:12px}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(27px,5vw,40px);line-height:1.12;margin-bottom:10px}h2{font-size:21px;margin-bottom:12px}h3{font-size:16px;margin-bottom:7px}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}
+.panel{background:linear-gradient(155deg,rgba(17,45,86,.97),rgba(9,30,61,.98));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 16px 45px #0003}
+.center{text-align:center}.hero{max-width:540px;margin:7vh auto 0}.hero .brand{justify-content:center;font-size:30px;margin-bottom:30px}.hero p{color:var(--muted);margin-bottom:26px}.hero .primary{width:100%;font-size:17px}
+.hidden{display:none!important}.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}.qr-wrap{display:grid;place-items:center;background:#fff;border-radius:18px;padding:14px;width:min(100%,300px);margin:18px auto 12px;min-height:270px}.qr-wrap img,.qr-wrap canvas{max-width:100%;height:auto!important}.qr-token{font:12px ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere;text-align:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.stack{display:grid;gap:12px}.field{display:grid;gap:7px}.field label{font-size:13px;color:var(--muted)}input,select{width:100%;background:#071a36;color:var(--white);border:1px solid #2b4c76;border-radius:11px;padding:11px 12px}
+.status{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:30px;background:#123d56;color:#8eeaff;font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:#00e0b0}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}.tab{padding:9px 14px;border-radius:11px;background:#0b2142;color:#c4d2e8;border:1px solid #25466e}.tab.active{background:#123c65;color:#fff;border-color:var(--cyan)}
+.section{margin-top:18px}.setting{padding:15px 0;border-bottom:1px solid #254263}.setting:last-child{border:0}.switch{width:48px;height:27px;border-radius:30px;background:#465b77;position:relative;display:inline-block;vertical-align:middle}.switch:after{content:"";position:absolute;width:19px;height:19px;top:4px;left:4px;border-radius:50%;background:white;transition:.2s}.switch.on{background:#007fae}.switch.on:after{left:25px}
+.notice{border:1px solid #2b5d7d;background:#0b2c4b;border-radius:13px;padding:12px;color:#c7eaff;font-size:13px}
+.empty{padding:28px 12px;text-align:center;color:var(--muted);border:1px dashed #345276;border-radius:14px}
+footer{text-align:center;color:#8198b9;font-size:12px;margin-top:28px}
+body.light{background:#edf4ff;color:#102345;--white:#102345;--panel:#fff;--panel2:#f7faff;--muted:#60738f;--line:#c8d7eb}
+body.light .panel{background:#fff;box-shadow:0 12px 35px #19375b12}body.light .ghost,body.light .secondary,body.light .tab{background:#edf4ff;color:#102345;border-color:#c8d7eb}body.light input,body.light select{background:#f7faff;color:#102345;border-color:#c8d7eb}body.light .notice{background:#e8f8ff;color:#16415b}
+[dir=rtl] .brand{letter-spacing:0}[dir=rtl] .switch:after{left:auto;right:4px}[dir=rtl] .switch.on:after{right:25px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:16px 12px 36px}.panel{padding:18px}.top{align-items:flex-start}.top-actions{flex-wrap:wrap;justify-content:flex-end}.hero{margin-top:5vh}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand"><span class="mark">➜</span><span>ONWAY</span></div>
+  <div class="top-actions">
+    <button class="ghost" id="langBtn">العربية</button>
+    <button class="ghost" id="themeBtn">Light mode</button>
+    <button class="ghost hidden" id="logoutBtn">Log out</button>
+  </div>
+</header>
+
+<main id="welcome" class="panel hero center">
+  <div class="brand"><span class="mark">➜</span><span>ONWAY</span></div>
+  <h1 data-en="Your Private Way to Connect." data-ar="طريقتك الخاصة للتواصل.">Your Private Way to Connect.</h1>
+  <p data-en="Create your private contact address. No name, phone number, email, or password required."
+     data-ar="أنشئ عنوان التواصل الخاص بك. لا حاجة لاسم أو رقم هاتف أو بريد إلكتروني أو كلمة مرور.">Create your private contact address. No name, phone number, email, or password required.</p>
+  <button class="primary" id="createBtn" data-en="Create my ONWAY" data-ar="إنشاء حساب ONWAY">Create my ONWAY</button>
+  <p class="tiny" style="margin:14px 0 0" data-en="Your account stays on this browser. If browser data is lost, this account cannot be recovered."
+     data-ar="يبقى حسابك على هذا المتصفح. إذا فُقدت بيانات المتصفح، لا يمكن استعادة الحساب.">Your account stays on this browser. If browser data is lost, this account cannot be recovered.</p>
+</main>
+
+<main id="app" class="hidden">
+  <div class="row" style="margin-bottom:16px;flex-wrap:wrap">
+    <div><h1 data-en="Your ONWAY" data-ar="حسابك على ONWAY">Your ONWAY</h1><div class="status"><span class="dot"></span><span id="stateText">Requests active</span></div></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="home" data-en="My QR" data-ar="رمز QR">My QR</button>
+      <button class="tab" data-tab="settings" data-en="Settings" data-ar="الإعدادات">Settings</button>
+      <button class="tab" data-tab="about" data-en="About" data-ar="حول المنصة">About</button>
+      <button class="tab" data-tab="contact" data-en="Contact us" data-ar="اتصل بنا">Contact us</button>
+    </div>
+  </div>
+
+  <section id="homeTab" class="grid">
+    <div class="panel center">
+      <h2 data-en="Your private contact QR" data-ar="رمز التواصل الخاص بك">Your private contact QR</h2>
+      <p class="muted" data-en="Anyone who scans this code can send you a contact request. Your personal details are not embedded."
+         data-ar="يمكن لأي شخص يمسح الرمز إرسال طلب تواصل إليك. لا يحتوي الرمز على بياناتك الشخصية.">Anyone who scans this code can send you a contact request. Your personal details are not embedded.</p>
+      <div class="qr-wrap" id="qrcode"><span style="color:#234">Preparing QR…</span></div>
+      <div class="qr-token" id="tokenText"></div>
+      <div class="row" style="justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="primary" id="downloadBtn" data-en="Download QR" data-ar="تنزيل QR">Download QR</button>
+      </div>
+      <p class="tiny" style="margin:12px 0 0" data-en="Prototype QR contains a demo identifier. A live ONWAY address is assigned after domain and backend setup."
+         data-ar="يحتوي رمز النموذج على معرّف تجريبي. يتم ربطه بعنوان ONWAY فعلي بعد إعداد النطاق والخادم.">Prototype QR contains a demo identifier. A live ONWAY address is assigned after domain and backend setup.</p>
+    </div>
+    <div class="panel stack">
+      <div>
+        <h2 data-en="Request status" data-ar="حالة استقبال الطلبات">Request status</h2>
+        <div class="row"><span id="pauseLabel" data-en="Accepting requests" data-ar="استقبال الطلبات مفعّل">Accepting requests</span><button class="primary" id="pauseBtn" data-en="Pause requests" data-ar="إيقاف الطلبات مؤقتاً">Pause requests</button></div>
+      </div>
+      <div class="notice" id="pauseNotice" data-en="Your QR stays the same. While paused, visitors see that requests are temporarily paused and cannot send a request."
+        data-ar="يبقى رمز QR كما هو. أثناء الإيقاف، يرى الزائر أن طلبات التواصل متوقفة مؤقتاً ولا يمكنه إرسال طلب.">Your QR stays the same. While paused, visitors see that requests are temporarily paused and cannot send a request.</div>
+      <div class="setting">
+        <h3 data-en="Request expiration" data-ar="مدة صلاحية الطلب">Request expiration</h3>
+        <p class="tiny" data-en="Default: 1 hour. You can change this only when there are no pending requests and no active conversation."
+          data-ar="الافتراضي: ساعة واحدة. يمكن تغييرها فقط عند عدم وجود طلبات معلّقة أو محادثة نشطة.">Default: 1 hour. You can change this only when there are no pending requests and no active conversation.</p>
+        <select id="expiry">
+          <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="5">5 hours</option>
+        </select>
+      </div>
+      <div class="setting">
+        <h3 data-en="Scheduled pause" data-ar="جدولة إيقاف الطلبات">Scheduled pause</h3>
+        <div class="field"><label data-en="Start" data-ar="البداية">Start</label><input type="datetime-local" id="pauseStart"></div>
+        <div class="field"><label data-en="End" data-ar="النهاية">End</label><input type="datetime-local" id="pauseEnd"></div>
+        <button class="secondary" id="scheduleBtn" data-en="Save schedule" data-ar="حفظ الجدولة">Save schedule</button>
+        <p class="tiny" id="scheduleText"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="settingsTab" class="panel hidden">
+    <h2 data-en="Settings" data-ar="الإعدادات">Settings</h2>
+    <div class="setting row"><div><h3 data-en="Appearance" data-ar="المظهر">Appearance</h3><div class="tiny" data-en="Light or dark mode" data-ar="الوضع الفاتح أو الداكن">Light or dark mode</div></div><button class="secondary" id="themeBtn2">Light mode</button></div>
+    <div class="setting row"><div><h3 data-en="Language" data-ar="اللغة">Language</h3><div class="tiny" data-en="Automatic device language with manual Arabic/English choice" data-ar="لغة الجهاز تلقائياً مع إمكانية الاختيار بين العربية والإنجليزية">Automatic device language with manual Arabic/English choice</div></div><button class="secondary" id="langBtn2">العربية</button></div>
+    <div class="setting"><h3 data-en="Blocked visitors" data-ar="الزوار المحظورون">Blocked visitors</h3><div class="empty" data-en="No blocked visitors." data-ar="لا يوجد زوار محظورون.">No blocked visitors.</div></div>
+    <div class="setting"><h3 data-en="Account" data-ar="الحساب">Account</h3><button class="danger" id="deleteBtn" data-en="Delete account permanently" data-ar="حذف الحساب نهائياً">Delete account permanently</button><p class="tiny" data-en="Deletion is permanent. Your QR becomes inactive and its identifier is never reused."
+      data-ar="الحذف نهائي. يصبح رمز QR غير نشط ولا يُعاد استخدام معرّفه أبداً.">Deletion is permanent. Your QR becomes inactive and its identifier is never reused.</p></div>
+  </section>
+
+  <section id="aboutTab" class="panel hidden">
+    <h2 data-en="About ONWAY" data-ar="حول ONWAY">About ONWAY</h2>
+    <p data-en="ONWAY gives each account a private QR contact address. People can request contact without receiving your phone number or personal identity. You decide whether to accept."
+       data-ar="تمنح ONWAY كل حساب عنوان تواصل خاصاً عبر QR. يمكن للآخرين طلب التواصل دون معرفة رقم هاتفك أو هويتك الشخصية. أنت تقرر قبول الطلب أو رفضه.">ONWAY gives each account a private QR contact address. People can request contact without receiving your phone number or personal identity. You decide whether to accept.</p>
+    <h3 data-en="Privacy policy" data-ar="سياسة الخصوصية">Privacy policy</h3>
+    <p class="muted" data-en="The production privacy policy will explain data handling, temporary session metadata, message deletion, and service limitations before launch."
+       data-ar="ستوضح سياسة الخصوصية النهائية كيفية التعامل مع البيانات وبيانات الجلسات المؤقتة وحذف الرسائل وحدود الخدمة قبل الإطلاق.">The production privacy policy will explain data handling, temporary session metadata, message deletion, and service limitations before launch.</p>
+  </section>
+  <section id="contactTab" class="panel hidden">
+    <h2 data-en="Contact us" data-ar="اتصل بنا">Contact us</h2>
+    <p data-en="Support contact details will be published here before launch." data-ar="سيتم نشر معلومات التواصل مع الدعم هنا قبل الإطلاق.">Support contact details will be published here before launch.</p>
+  </section>
+</main>
+<footer>ONWAY · Your Private Way to Connect.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let lang=localStorage.getItem('onway_lang')||((navigator.language||'en').startsWith('ar')?'ar':'en');
+let account=localStorage.getItem('onway_demo_account');
+let paused=localStorage.getItem('onway_paused')==='true';
+let expiry=localStorage.getItem('onway_expiry')||'1';
+function t(en,ar){return lang==='ar'?ar:en}
+function applyLang(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.dataset[lang]||el.dataset.en});
+ const label=lang==='ar'?'English':'العربية';$('langBtn').textContent=label;$('langBtn2').textContent=label;
+ $('themeBtn').textContent=document.body.classList.contains('light')?t('Dark mode','الوضع الداكن'):t('Light mode','الوضع الفاتح');
+ $('themeBtn2').textContent=$('themeBtn').textContent;
+ $('pauseBtn').textContent=paused?t('Resume requests','استئناف الطلبات'):t('Pause requests','إيقاف الطلبات مؤقتاً');
+ $('pauseLabel').textContent=paused?t('Requests paused','الطلبات متوقفة'):t('Accepting requests','استقبال الطلبات مفعّل');
+ $('stateText').textContent=paused?t('Requests paused','الطلبات متوقفة'):t('Requests active','الطلبات نشطة');
+}
+function render(){
+ $('welcome').classList.toggle('hidden',!!account);$('app').classList.toggle('hidden',!account);$('logoutBtn').classList.toggle('hidden',!account);
+ if(account){$('expiry').value=expiry;renderQR();}applyLang();
+}
+function renderQR(){
+ $('qrcode').innerHTML='';
+ const payload='ONWAY-DEMO:'+account;
+ $('tokenText').textContent=payload;
+ if(window.QRCode){new QRCode($('qrcode'),{text:payload,width:240,height:240,colorDark:'#0A1F44',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}
+ else $('qrcode').innerHTML='<span style="color:#234;text-align:center">QR library unavailable. Connect to the internet to display the demo QR.</span>';
+}
+$('createBtn').onclick=()=>{account='ow_'+crypto.getRandomValues(new Uint8Array(16)).reduce((s,b)=>s+b.toString(16).padStart(2,'0'),'');localStorage.setItem('onway_demo_account',account);render()};
+$('logoutBtn').onclick=()=>{account=null;render()};
+$('downloadBtn').onclick=()=>{const c=$('qrcode').querySelector('canvas');if(!c){alert(t('QR is not ready.','رمز QR غير جاهز.'));return}const a=document.createElement('a');a.download='ONWAY-demo-QR.png';a.href=c.toDataURL('image/png');a.click()};
+$('pauseBtn').onclick=()=>{paused=!paused;localStorage.setItem('onway_paused',paused);applyLang()};
+$('expiry').onchange=e=>{expiry=e.target.value;localStorage.setItem('onway_expiry',expiry)};
+$('scheduleBtn').onclick=()=>{const s=$('pauseStart').value,e=$('pauseEnd').value;if(!s||!e||new Date(e)<=new Date(s)){alert(t('Choose a valid start and end time.','يرجى اختيار وقت بداية ونهاية صحيحين.'));return}localStorage.setItem('onway_schedule',JSON.stringify({s,e}));$('scheduleText').textContent=t('Schedule saved on this device (prototype only).','تم حفظ الجدولة على هذا الجهاز (نموذج أولي فقط).')};
+function setTab(name){['home','settings','about','contact'].forEach(n=>$(n+'Tab').classList.toggle('hidden',n!==name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('onway_theme',document.body.classList.contains('light')?'light':'dark');applyLang()}
+$('themeBtn').onclick=toggleTheme;$('themeBtn2').onclick=toggleTheme;
+function toggleLang(){lang=lang==='en'?'ar':'en';localStorage.setItem('onway_lang',lang);applyLang()}
+$('langBtn').onclick=toggleLang;$('langBtn2').onclick=toggleLang;
+$('deleteBtn').onclick=()=>{if(confirm(t('Permanently delete this demo account? This cannot be undone.','هل تريد حذف هذا الحساب التجريبي نهائياً؟ لا يمكن التراجع عن ذلك.'))){localStorage.removeItem('onway_demo_account');localStorage.removeItem('onway_paused');localStorage.removeItem('onway_expiry');account=null;paused=false;expiry='1';render();setTab('home')}};
+if(localStorage.getItem('onway_theme')==='light')document.body.classList.add('light');
+render();
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {})); }
+</script>
+</body></html>
