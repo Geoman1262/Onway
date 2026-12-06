@@ -194,7 +194,7 @@ async function loadRequests(){
   }
   const list=$('requestsList');list.innerHTML='';
   if(!Array.isArray(data.requests))throw new Error('Unexpected server response (HTTP '+response.status+').');
-  if(!data.requests.length){list.innerHTML='<div class="empty">'+t('No pending requests.','لا توجد طلبات معلّقة حالياً.')+'</div>';$('inboxStatus').textContent='';return;}
+  if(!data.requests.length){list.innerHTML='<div class="empty">'+t('No pending requests.','لا توجد طلبات معلّقة حالياً.')+'</div>';$('inboxStatus').textContent=t('Inbox connected · 0 pending requests','صندوق الطلبات متصل · لا توجد طلبات معلّقة');return;}
   data.requests.forEach(item=>{
    const card=document.createElement('div');card.className='request-card';
    const msg=document.createElement('div');msg.className='request-message';msg.textContent=item.message;
