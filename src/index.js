@@ -66,36 +66,35 @@ export default {
       const owner = await env.DB.prepare("SELECT id, requests_paused, status FROM accounts WHERE qr_token = ?").bind(qrToken).first();
       if (!owner || owner.status !== "active") return new Response("This QR Code is no longer active.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
       if (owner.requests_paused) return new Response("Contact requests are temporarily paused.", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
-      const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0A1F44"><title>Contact via ONWAY</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#081a37;color:#f5f8ff;font:16px/1.5 Arial,sans-serif;display:grid;place-items:center;padding:20px}.card{width:min(100%,480px);background:#102b55;border:1px solid #24456f;border-radius:20px;padding:26px}h1{margin:0 0 8px;font-size:28px}.muted{color:#a9bad5}textarea{width:100%;min-height:130px;resize:vertical;background:#071a36;color:#fff;border:1px solid #2b4c76;border-radius:12px;padding:13px;font:inherit}button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#00D4FF,#3B6EFF);color:#04152f;font-weight:700;font-size:16px}#status{margin-top:14px;color:#a9bad5;white-space:pre-wrap}</style><main class="card"><h1>ONWAY</h1><p class="muted">Send a short contact request. Your phone number and personal details are not shared.</p><form id="request" novalidate><label for="message">Your message (up to 200 characters)</label><p><textarea id="message" maxlength="200" required placeholder="Write your request…"></textarea></p><button id="send" type="button">Send request</button></form><p id="status" role="status" aria-live="polite"></p></main><script>
+      const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0A1F44"><title>Contact via ONWAY</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#081a37;color:#f5f8ff;font:16px/1.5 Arial,sans-serif;display:grid;place-items:center;padding:20px}.card{width:min(100%,480px);background:#102b55;border:1px solid #24456f;border-radius:20px;padding:26px}h1{margin:0 0 8px;font-size:28px}.muted{color:#a9bad5}textarea{width:100%;min-height:130px;resize:vertical;background:#071a36;color:#fff;border:1px solid #2b4c76;border-radius:12px;padding:13px;font:inherit}button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#00D4FF,#3B6EFF);color:#04152f;font-weight:700;font-size:16px}button:disabled{opacity:.6}#status{margin-top:14px;color:#a9bad5;white-space:pre-wrap;overflow-wrap:anywhere}.lang{display:flex;justify-content:flex-end;margin-bottom:12px}.lang button{width:auto;margin:0;padding:7px 12px;background:#17375f;color:#f5f8ff;border:1px solid #31577f}</style><main class="card"><div class="lang"><button id="lang" type="button">العربية</button></div><h1>ONWAY</h1><p id="intro" class="muted">Send a short contact request. Your phone number and personal details are not shared.</p><form id="request" novalidate><label id="messageLabel" for="message">Your message (up to 200 characters)</label><p><textarea id="message" maxlength="200" required placeholder="Write your request…"></textarea></p><button id="send" type="button">Send request</button></form><p id="status" role="status" aria-live="polite"></p></main><script>
 const form=document.getElementById('request'),status=document.getElementById('status'),button=document.getElementById('send'),messageField=document.getElementById('message'),qrToken="__QR_TOKEN__";
+let lang=(navigator.language||'en').toLowerCase().startsWith('ar')?'ar':'en';
+const copy={en:{intro:'Send a short contact request. Your phone number and personal details are not shared.',label:'Your message (up to 200 characters)',placeholder:'Write your request…',send:'Send request',sending:'Sending…',empty:'Please enter a message.',success:'Your request was sent successfully. The owner must accept it before a conversation can begin.',failed:'The request could not be sent.',network:'Connection problem. Please try again.',lang:'العربية'},ar:{intro:'أرسل طلب تواصل قصيراً. لن يظهر رقم هاتفك أو أي معلومات شخصية لصاحب الحساب.',label:'رسالتك (حتى 200 حرف)',placeholder:'اكتب طلب التواصل…',send:'إرسال الطلب',sending:'جارٍ إرسال الطلب…',empty:'يرجى كتابة رسالة أولاً.',success:'تم إرسال طلبك بنجاح. يجب أن يوافق صاحب الحساب قبل بدء المحادثة.',failed:'تعذّر إرسال الطلب.',network:'حدثت مشكلة في الاتصال. حاول مجدداً.',lang:'English'}};
+function applyLanguage(){const c=copy[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.getElementById('intro').textContent=c.intro;document.getElementById('messageLabel').textContent=c.label;messageField.placeholder=c.placeholder;button.textContent=c.send;document.getElementById('lang').textContent=c.lang;}
+document.getElementById('lang').addEventListener('click',()=>{lang=lang==='ar'?'en':'ar';applyLanguage();});
 let visitorId='';
 try{visitorId=localStorage.getItem('onway_visitor_id')||'';}catch{}
-if(!visitorId){
-  visitorId=crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
-  try{localStorage.setItem('onway_visitor_id',visitorId);}catch{}
-}
+if(!visitorId){visitorId=crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));try{localStorage.setItem('onway_visitor_id',visitorId);}catch{}}
 async function sendRequest(event){
-  if(event)event.preventDefault();
-  const message=messageField.value.trim();
-  if(!message){status.textContent='Please enter a message.';messageField.focus();return;}
-  if(button.disabled)return;
-  button.disabled=true;
-  status.textContent='Sending…';
-  try{
-    const response=await fetch('/api/contact-requests',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({qrToken,visitorId,message})});
-    let data={};
-    try{data=await response.json();}catch{}
-    if(!response.ok)throw new Error((data.error||('Request failed (HTTP '+response.status+').'))+(data.stage?' Stage: '+data.stage:'')+(data.reason?' Reason: '+data.reason:'')+(data.traceId?' Reference: '+data.traceId:''));
-    form.hidden=true;
-    status.textContent='Your request has been sent. The owner must accept it before a conversation can begin.';
-  }catch(error){
-    status.textContent=error&&error.message?error.message:'Network error. Please try again.';
-  }finally{
-    button.disabled=false;
+ if(event)event.preventDefault();
+ const c=copy[lang],message=messageField.value.trim();
+ if(!message){status.textContent=c.empty;messageField.focus();return;}
+ if(button.disabled)return;
+ button.disabled=true;status.textContent=c.sending;
+ try{
+  const response=await fetch('/api/contact-requests',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify({qrToken,visitorId,message})});
+  const data=await response.json().catch(()=>({}));
+  if(response.status!==201||data.status!=='pending'||!data.requestId){
+   const detail=data.error||c.failed;
+   throw new Error(detail+(data.stage?' · '+data.stage:'')+(data.reason?' · '+data.reason:'')+(data.traceId?' · Ref: '+data.traceId:'')+' · HTTP '+response.status);
   }
+  form.hidden=true;status.textContent=c.success;
+ }catch(error){status.textContent=(error&&error.message?error.message:c.network);}
+ finally{button.disabled=false;}
 }
 button.addEventListener('click',sendRequest);
 form.addEventListener('submit',sendRequest);
+applyLanguage();
 </script></html>`.replace("__QR_TOKEN__", JSON.stringify(qrToken));
       return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
     }
