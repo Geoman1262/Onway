@@ -10,5 +10,13 @@
       "/api/*"
     ]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "onway-db",
+      "database_id": "1fc62dac-9e0b-4bd0-9d17-b684d25bbe2b",
+      "migrations_dir": "migrations"
+    }
+  ],
   "previews": {}
 }
