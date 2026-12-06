@@ -25,6 +25,20 @@ export default {
       });
     }
 
+    // Verify that the preview deployment can reach its isolated D1 database.
+    if (url.pathname === "/api/db-health") {
+      if (request.method !== "GET") {
+        return json({ error: "Method not allowed" }, 405);
+      }
+
+      try {
+        await env.DB.prepare("SELECT 1 AS ok").first();
+        return json({ service: "ONWAY D1", status: "connected" });
+      } catch {
+        return json({ service: "ONWAY D1", status: "unavailable" }, 503);
+      }
+    }
+
     // Keep future API routes separate from the static app shell.
     if (url.pathname.startsWith("/api/")) {
       return json({ error: "API endpoint not implemented" }, 404);
