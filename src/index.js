@@ -232,19 +232,31 @@ form.addEventListener('submit',async event=>{
     }
 
     if (url.pathname === "/api/contact-requests" && request.method === "GET") {
+      const traceId = crypto.randomUUID();
+      let stage = "authenticate_owner";
       try {
         const account = await getAccount(request, env);
-        if (!account) return json({ error: "Not authenticated" }, 401);
+        if (!account) return json({ error: "Not authenticated", traceId }, 401);
         const now = Math.floor(Date.now() / 1000);
+        stage = "expire_old_requests";
         await env.DB.prepare("UPDATE contact_requests SET status = 'expired' WHERE owner_account_id = ? AND status IN ('pending','viewed') AND expires_at <= ?").bind(account.id, now).run();
+        stage = "read_requests";
         const rows = await env.DB.prepare(
           "SELECT id, visitor_id, message, status, created_at, expires_at FROM contact_requests WHERE owner_account_id = ? AND status IN ('pending','viewed') AND expires_at > ? ORDER BY created_at ASC"
         ).bind(account.id, now).all();
+        stage = "mark_requests_viewed";
         await env.DB.prepare("UPDATE contact_requests SET status = 'viewed' WHERE owner_account_id = ? AND status = 'pending' AND expires_at > ?").bind(account.id, now).run();
+        stage = "check_active_conversation";
         const active = await env.DB.prepare("SELECT id FROM conversations WHERE owner_account_id = ? AND status = 'active' LIMIT 1").bind(account.id).first();
         return json({ requests: rows.results || [], activeConversation: Boolean(active) });
-      } catch {
-        return json({ error: "Requests could not be loaded" }, 503);
+      } catch (error) {
+        console.error(JSON.stringify({
+          event: "onway_load_requests_failed",
+          traceId,
+          stage,
+          errorName: error && error.name ? String(error.name) : "UnknownError"
+        }));
+        return json({ error: "Requests could not be loaded", traceId }, 503);
       }
     }
 
