@@ -66,18 +66,19 @@ export default {
       const owner = await env.DB.prepare("SELECT id, requests_paused, status FROM accounts WHERE qr_token = ?").bind(qrToken).first();
       if (!owner || owner.status !== "active") return new Response("This QR Code is no longer active.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
       if (owner.requests_paused) return new Response("Contact requests are temporarily paused.", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
-      const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0A1F44"><title>Contact via ONWAY</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#081a37;color:#f5f8ff;font:16px/1.5 Arial,sans-serif;display:grid;place-items:center;padding:20px}.card{width:min(100%,480px);background:#102b55;border:1px solid #24456f;border-radius:20px;padding:26px}h1{margin:0 0 8px;font-size:28px}.muted{color:#a9bad5}textarea{width:100%;min-height:130px;resize:vertical;background:#071a36;color:#fff;border:1px solid #2b4c76;border-radius:12px;padding:13px;font:inherit}button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#00D4FF,#3B6EFF);color:#04152f;font-weight:700;font-size:16px}#status{margin-top:14px;color:#a9bad5;white-space:pre-wrap}</style><main class="card"><h1>ONWAY</h1><p class="muted">Send a short contact request. Your phone number and personal details are not shared.</p><form id="request"><label for="message">Your message (up to 200 characters)</label><p><textarea id="message" maxlength="200" required placeholder="Write your request…"></textarea></p><button id="send">Send request</button></form><p id="status" role="status"></p></main><script>
-const form=document.getElementById('request'),status=document.getElementById('status'),button=document.getElementById('send'),qrToken="__QR_TOKEN__";
+      const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0A1F44"><title>Contact via ONWAY</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#081a37;color:#f5f8ff;font:16px/1.5 Arial,sans-serif;display:grid;place-items:center;padding:20px}.card{width:min(100%,480px);background:#102b55;border:1px solid #24456f;border-radius:20px;padding:26px}h1{margin:0 0 8px;font-size:28px}.muted{color:#a9bad5}textarea{width:100%;min-height:130px;resize:vertical;background:#071a36;color:#fff;border:1px solid #2b4c76;border-radius:12px;padding:13px;font:inherit}button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#00D4FF,#3B6EFF);color:#04152f;font-weight:700;font-size:16px}#status{margin-top:14px;color:#a9bad5;white-space:pre-wrap}</style><main class="card"><h1>ONWAY</h1><p class="muted">Send a short contact request. Your phone number and personal details are not shared.</p><form id="request" novalidate><label for="message">Your message (up to 200 characters)</label><p><textarea id="message" maxlength="200" required placeholder="Write your request…"></textarea></p><button id="send" type="button">Send request</button></form><p id="status" role="status" aria-live="polite"></p></main><script>
+const form=document.getElementById('request'),status=document.getElementById('status'),button=document.getElementById('send'),messageField=document.getElementById('message'),qrToken="__QR_TOKEN__";
 let visitorId='';
 try{visitorId=localStorage.getItem('onway_visitor_id')||'';}catch{}
 if(!visitorId){
   visitorId=crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
   try{localStorage.setItem('onway_visitor_id',visitorId);}catch{}
 }
-form.addEventListener('submit',async event=>{
-  event.preventDefault();
-  const message=document.getElementById('message').value.trim();
-  if(!message){status.textContent='Please enter a message.';return;}
+async function sendRequest(event){
+  if(event)event.preventDefault();
+  const message=messageField.value.trim();
+  if(!message){status.textContent='Please enter a message.';messageField.focus();return;}
+  if(button.disabled)return;
   button.disabled=true;
   status.textContent='Sending…';
   try{
@@ -92,7 +93,9 @@ form.addEventListener('submit',async event=>{
   }finally{
     button.disabled=false;
   }
-});
+}
+button.addEventListener('click',sendRequest);
+form.addEventListener('submit',sendRequest);
 </script></html>`.replace("__QR_TOKEN__", JSON.stringify(qrToken));
       return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
     }
