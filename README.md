@@ -1,18 +1,46 @@
-# ONWAY — Cloudflare Pages package
+# ONWAY — Cloudflare Worker foundation
 
-This folder is a static-hosting package for the current ONWAY visual/interaction prototype.
+This branch adds the first Worker entry point and the initial D1 schema. The production branch is unchanged.
 
-## Deploy to Cloudflare Pages
-1. Create a GitHub repository named `onway` (or choose another repository name).
-2. Upload the **contents of this folder** to the repository root (so `index.html` is at the root).
-3. In Cloudflare: Workers & Pages → Create → Pages → Connect to Git.
-4. Select the repository and production branch (usually `main`).
-5. Framework preset: `None`.
-6. Build command: leave empty.
-7. Build output directory: `/` (repository root; if the UI requires a relative value, use `.`).
-8. Save and deploy. Cloudflare will provide a `*.pages.dev` URL and redeploy after pushes to the connected branch.
+## Current status
+- The existing PWA remains the static asset shell.
+- `src/index.js` handles `/api/*` before static assets.
+- `GET /api/health` is a non-sensitive health check.
+- `migrations/0001_initial_schema.sql` defines the initial data model.
+- Real accounts, contact requests, live messaging, push notifications, and scheduled pause execution are **not live yet**.
 
-## Important scope note
-This is a **front-end prototype**, not the live ONWAY service. Account data is stored in this browser's localStorage. QR payloads are demo identifiers. Request handling, visitor pages, accept/reject queue, real-time chat, push notifications, server-side expiry/freezing, and secure server-side deletion are not implemented. The scheduled pause is only saved locally and does not run automatically. Do not use this prototype for real private communications or real user data.
+## Before deployment
+1. In Cloudflare Dashboard, open **Workers & Pages → D1 SQL Database → Create database**.
+2. Name it `onway-db`.
+3. Copy the database ID shown by Cloudflare.
+4. Add a D1 binding in the Worker's **Settings → Bindings**:
+   - Type: D1 database
+   - Variable name: `DB`
+   - Database: `onway-db`
+5. Configure Git integration to deploy branch `backend-foundation` as a staging/preview Worker, not production `main`.
 
-The PWA shell and service worker are included for installability and caching of the static app shell. The QR library is currently loaded from a CDN, so QR generation still needs an internet connection.
+## Apply the schema
+From a local clone of this repository, run:
+
+```bash
+npx wrangler d1 migrations apply onway-db --remote
+```
+
+The migration folder is `migrations/`. Verify the tables in Cloudflare D1 before proceeding.
+
+## Deploy and test staging
+The Git-connected build command is currently empty and deploy command is `npx wrangler deploy`. Ensure the build runs from the repository root and that this `wrangler.jsonc` is used. Deploy only `backend-foundation` to a staging Worker first.
+
+Then test:
+
+```bash
+curl https://YOUR-STAGING-WORKER.workers.dev/api/health
+```
+
+Expected response:
+
+```json
+{"service":"ONWAY API","status":"ready","stage":"backend-foundation"}
+```
+
+Do not merge this branch into `main` until staging is verified. Do not use real user data with this foundation.
