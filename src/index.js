@@ -176,17 +176,23 @@ form.addEventListener('submit',async event=>{
     }
 
     if (url.pathname === "/api/account" && request.method === "GET") {
+      const traceId = crypto.randomUUID();
       try {
         const account = await getAccount(request, env);
-        if (!account) return json({ error: "Not authenticated" }, 401);
+        if (!account) return json({ error: "Not authenticated", reason: "session_missing_or_invalid", traceId }, 401);
         return json({
           accountId: account.id,
           qrToken: account.qr_token,
           requestExpiryHours: account.request_expiry_hours,
           requestsPaused: Boolean(account.requests_paused),
         });
-      } catch {
-        return json({ error: "Account lookup unavailable" }, 503);
+      } catch (error) {
+        console.error(JSON.stringify({
+          event: "onway_account_restore_failed",
+          traceId,
+          errorName: error && error.name ? String(error.name) : "UnknownError"
+        }));
+        return json({ error: "Account lookup unavailable", traceId }, 503);
       }
     }
 
@@ -236,7 +242,7 @@ form.addEventListener('submit',async event=>{
       let stage = "authenticate_owner";
       try {
         const account = await getAccount(request, env);
-        if (!account) return json({ error: "Not authenticated", traceId }, 401);
+        if (!account) return json({ error: "Not authenticated", reason: "session_missing_or_invalid", traceId }, 401);
         const now = Math.floor(Date.now() / 1000);
         stage = "expire_old_requests";
         await env.DB.prepare("UPDATE contact_requests SET status = 'expired' WHERE owner_account_id = ? AND status IN ('pending','viewed') AND expires_at <= ?").bind(account.id, now).run();
