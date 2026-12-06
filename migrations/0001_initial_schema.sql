@@ -25,9 +25,12 @@ CREATE TABLE contact_requests (
   status TEXT NOT NULL CHECK (status IN ('pending', 'viewed', 'accepted', 'rejected', 'expired', 'cancelled')),
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
-  responded_at INTEGER,
-  UNIQUE (owner_account_id, visitor_id, status)
+  responded_at INTEGER
 );
+
+CREATE UNIQUE INDEX one_pending_request_per_visitor_owner
+  ON contact_requests(owner_account_id, visitor_id)
+  WHERE status IN ('pending', 'viewed');
 
 CREATE INDEX contact_requests_owner_status_expiry
   ON contact_requests(owner_account_id, status, expires_at);
@@ -56,16 +59,8 @@ CREATE UNIQUE INDEX one_active_conversation_per_owner
   ON conversations(owner_account_id)
   WHERE status = 'active';
 
-CREATE TABLE conversation_messages (
-  id TEXT PRIMARY KEY,
-  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-  sender_role TEXT NOT NULL CHECK (sender_role IN ('owner', 'visitor')),
-  body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 400),
-  created_at INTEGER NOT NULL
-);
-
-CREATE INDEX conversation_messages_conversation
-  ON conversation_messages(conversation_id, created_at);
+-- Chat message bodies are intentionally NOT stored in D1.
+-- Live messages must be held only in an ephemeral session and discarded on disconnect/end.
 
 CREATE TABLE scheduled_pauses (
   id TEXT PRIMARY KEY,
