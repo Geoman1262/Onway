@@ -134,7 +134,7 @@ body.light .panel{background:#fff;box-shadow:0 12px 35px #19375b12}body.light .g
 <script>
 const $=id=>document.getElementById(id);
 let lang=localStorage.getItem('onway_lang')||((navigator.language||'en').startsWith('ar')?'ar':'en');
-let account=localStorage.getItem('onway_demo_account');
+let account=null;
 let paused=localStorage.getItem('onway_paused')==='true';
 let expiry=localStorage.getItem('onway_expiry')||'1';
 function t(en,ar){return lang==='ar'?ar:en}
@@ -154,13 +154,32 @@ function render(){
 }
 function renderQR(){
  $('qrcode').innerHTML='';
- const payload='ONWAY-DEMO:'+account;
- $('tokenText').textContent=payload;
+ const payload='ONWAY:'+account.qrToken;
+ $('tokenText').textContent=t('Private QR address assigned','تم تخصيص عنوان QR خاص بك');
  if(window.QRCode){new QRCode($('qrcode'),{text:payload,width:240,height:240,colorDark:'#0A1F44',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}
- else $('qrcode').innerHTML='<span style="color:#234;text-align:center">QR library unavailable. Connect to the internet to display the demo QR.</span>';
+ else $('qrcode').innerHTML='<span style="color:#234;text-align:center">QR library unavailable. Connect to the internet to display your QR.</span>';
 }
-$('createBtn').onclick=()=>{account='ow_'+crypto.getRandomValues(new Uint8Array(16)).reduce((s,b)=>s+b.toString(16).padStart(2,'0'),'');localStorage.setItem('onway_demo_account',account);render()};
-$('logoutBtn').onclick=()=>{account=null;render()};
+$('createBtn').onclick=async()=>{
+ $('createBtn').disabled=true;
+ const originalText=$('createBtn').textContent;
+ $('createBtn').textContent=t('Creating…','جارٍ الإنشاء…');
+ try{
+  const response=await fetch('/api/account',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'}});
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error||'Account creation failed');
+  account=data;expiry=String(data.requestExpiryHours||1);paused=Boolean(data.requestsPaused);
+  render();
+ }catch(error){
+  alert(t('Could not connect to ONWAY. Please try again.','تعذّر الاتصال بـ ONWAY. حاول مجدداً.'));
+ }finally{
+  $('createBtn').disabled=false;
+  $('createBtn').textContent=originalText;
+ }
+};
+$('logoutBtn').onclick=async()=>{
+ try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'});}catch{}
+ account=null;render();
+};
 $('downloadBtn').onclick=()=>{const c=$('qrcode').querySelector('canvas');if(!c){alert(t('QR is not ready.','رمز QR غير جاهز.'));return}const a=document.createElement('a');a.download='ONWAY-demo-QR.png';a.href=c.toDataURL('image/png');a.click()};
 $('pauseBtn').onclick=()=>{paused=!paused;localStorage.setItem('onway_paused',paused);applyLang()};
 $('expiry').onchange=e=>{expiry=e.target.value;localStorage.setItem('onway_expiry',expiry)};
@@ -171,9 +190,24 @@ function toggleTheme(){document.body.classList.toggle('light');localStorage.setI
 $('themeBtn').onclick=toggleTheme;$('themeBtn2').onclick=toggleTheme;
 function toggleLang(){lang=lang==='en'?'ar':'en';localStorage.setItem('onway_lang',lang);applyLang()}
 $('langBtn').onclick=toggleLang;$('langBtn2').onclick=toggleLang;
-$('deleteBtn').onclick=()=>{if(confirm(t('Permanently delete this demo account? This cannot be undone.','هل تريد حذف هذا الحساب التجريبي نهائياً؟ لا يمكن التراجع عن ذلك.'))){localStorage.removeItem('onway_demo_account');localStorage.removeItem('onway_paused');localStorage.removeItem('onway_expiry');account=null;paused=false;expiry='1';render();setTab('home')}};
+$('deleteBtn').onclick=()=>alert(t('Permanent account deletion will be connected in a later step.','سيتم ربط حذف الحساب نهائياً في خطوة لاحقة.'));
 if(localStorage.getItem('onway_theme')==='light')document.body.classList.add('light');
-render();
+async function restoreAccount(){
+ try{
+  const response=await fetch('/api/account',{method:'GET',credentials:'same-origin'});
+  if(response.ok){
+   account=await response.json();
+   expiry=String(account.requestExpiryHours||1);
+   paused=Boolean(account.requestsPaused);
+  }else if(response.status!==401){
+   throw new Error('Account restore failed');
+  }
+ }catch(error){
+  console.error('ONWAY account restore failed');
+ }
+ render();
+}
+restoreAccount();
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {})); }
 </script>
 </body></html>
