@@ -170,6 +170,56 @@ form.addEventListener('submit',async event=>{event.preventDefault();const messag
       }
     }
 
+    if (url.pathname === "/api/contact-requests" && request.method === "GET") {
+      try {
+        const account = await getAccount(request, env);
+        if (!account) return json({ error: "Not authenticated" }, 401);
+        const now = Math.floor(Date.now() / 1000);
+        await env.DB.prepare("UPDATE contact_requests SET status = 'expired' WHERE owner_account_id = ? AND status IN ('pending','viewed') AND expires_at <= ?").bind(account.id, now).run();
+        const rows = await env.DB.prepare(
+          "SELECT id, visitor_id, message, status, created_at, expires_at FROM contact_requests WHERE owner_account_id = ? AND status IN ('pending','viewed') AND expires_at > ? ORDER BY created_at ASC"
+        ).bind(account.id, now).all();
+        await env.DB.prepare("UPDATE contact_requests SET status = 'viewed' WHERE owner_account_id = ? AND status = 'pending' AND expires_at > ?").bind(account.id, now).run();
+        const active = await env.DB.prepare("SELECT id FROM conversations WHERE owner_account_id = ? AND status = 'active' LIMIT 1").bind(account.id).first();
+        return json({ requests: rows.results || [], activeConversation: Boolean(active) });
+      } catch {
+        return json({ error: "Requests could not be loaded" }, 503);
+      }
+    }
+
+    if (url.pathname.startsWith("/api/contact-requests/") && url.pathname.endsWith("/respond") && request.method === "POST") {
+      try {
+        const account = await getAccount(request, env);
+        if (!account) return json({ error: "Not authenticated" }, 401);
+        const requestId = url.pathname.split("/")[3];
+        const body = await request.json();
+        const action = body.action;
+        if (!["accept", "reject"].includes(action)) return json({ error: "Invalid action" }, 400);
+        const now = Math.floor(Date.now() / 1000);
+        await env.DB.prepare("UPDATE contact_requests SET status = 'expired' WHERE owner_account_id = ? AND status IN ('pending','viewed') AND expires_at <= ?").bind(account.id, now).run();
+        const item = await env.DB.prepare("SELECT id, visitor_id, status, expires_at FROM contact_requests WHERE id = ? AND owner_account_id = ?").bind(requestId, account.id).first();
+        if (!item || !["pending", "viewed"].includes(item.status) || item.expires_at <= now) return json({ error: "This request is no longer available." }, 404);
+        if (action === "reject") {
+          await env.DB.prepare("UPDATE contact_requests SET status = 'rejected', responded_at = ? WHERE id = ? AND owner_account_id = ? AND status IN ('pending','viewed')").bind(now, requestId, account.id).run();
+          return json({ status: "rejected" });
+        }
+        const active = await env.DB.prepare("SELECT id FROM conversations WHERE owner_account_id = ? AND status = 'active' LIMIT 1").bind(account.id).first();
+        if (active) return json({ error: "End your active conversation before accepting another request." }, 409);
+        const conversationId = crypto.randomUUID();
+        try {
+          await env.DB.batch([
+            env.DB.prepare("UPDATE contact_requests SET status = 'accepted', responded_at = ? WHERE id = ? AND owner_account_id = ? AND status IN ('pending','viewed')").bind(now, requestId, account.id),
+            env.DB.prepare("INSERT INTO conversations (id, owner_account_id, visitor_id, request_id, status, started_at) VALUES (?, ?, ?, ?, 'active', ?)").bind(conversationId, account.id, item.visitor_id, requestId, now)
+          ]);
+        } catch {
+          return json({ error: "Another conversation may already be active. Refresh and try again." }, 409);
+        }
+        return json({ status: "accepted", conversationId });
+      } catch {
+        return json({ error: "The request could not be processed." }, 503);
+      }
+    }
+
     if (url.pathname === "/api/logout" && request.method === "POST") {
       try {
         const token = getCookie(request, SESSION_COOKIE);
