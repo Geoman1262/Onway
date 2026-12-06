@@ -189,7 +189,7 @@ async function loadRequests(){
   const response=await fetch('/api/contact-requests',{credentials:'same-origin',cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok){
-   const detail=(data.error||'Request loading failed')+' (HTTP '+response.status+')'+(data.traceId?' · Reference: '+data.traceId:'');
+   const detail=(response.status===401?'Your ONWAY session is missing or expired. Please log out and create a new account on this browser.':(data.error||'Request loading failed'))+' (HTTP '+response.status+')'+(data.traceId?' · Reference: '+data.traceId:'');
    throw new Error(detail);
   }
   const list=$('requestsList');list.innerHTML='';
@@ -237,16 +237,22 @@ if(localStorage.getItem('onway_theme')==='light')document.body.classList.add('li
 setInterval(()=>{if(account&&!document.hidden)loadRequests()},5000);
 async function restoreAccount(){
  try{
-  const response=await fetch('/api/account',{method:'GET',credentials:'same-origin'});
+  const response=await fetch('/api/account',{method:'GET',credentials:'same-origin',cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
   if(response.ok){
-   account=await response.json();
+   account=data;
    expiry=String(account.requestExpiryHours||1);
    paused=Boolean(account.requestsPaused);
-  }else if(response.status!==401){
-   throw new Error('Account restore failed');
+  }else if(response.status===401){
+   account=null;
+  }else{
+   const detail=(data.error||'Account restore failed')+' (HTTP '+response.status+')'+(data.traceId?' · Reference: '+data.traceId:'');
+   $('inboxStatus').textContent=detail;
+   console.error('ONWAY account restore failed',detail);
   }
  }catch(error){
-  console.error('ONWAY account restore failed');
+  $('inboxStatus').textContent=t('Could not connect to ONWAY. Check your connection and refresh.','تعذّر الاتصال بـ ONWAY. تحقق من الاتصال ثم حدّث الصفحة.');
+  console.error('ONWAY account restore failed',error);
  }
  render();
 }
