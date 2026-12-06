@@ -261,7 +261,8 @@ form.addEventListener('submit',async event=>{
         await env.DB.prepare("UPDATE contact_requests SET status = 'viewed' WHERE owner_account_id = ? AND status = 'pending' AND expires_at > ?").bind(account.id, now).run();
         stage = "check_active_conversation";
         const active = await env.DB.prepare("SELECT id FROM conversations WHERE owner_account_id = ? AND status = 'active' LIMIT 1").bind(account.id).first();
-        return json({ requests: rows.results || [], activeConversation: Boolean(active) });
+        const requests = rows.results || [];
+        return json({ requests, requestCount: requests.length, activeConversation: Boolean(active), traceId });
       } catch (error) {
         console.error(JSON.stringify({
           event: "onway_load_requests_failed",
