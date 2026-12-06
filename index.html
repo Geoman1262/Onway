@@ -229,6 +229,7 @@ function toggleLang(){lang=lang==='en'?'ar':'en';localStorage.setItem('onway_lan
 $('langBtn').onclick=toggleLang;$('langBtn2').onclick=toggleLang;
 $('deleteBtn').onclick=()=>alert(t('Permanent account deletion will be connected in a later step.','سيتم ربط حذف الحساب نهائياً في خطوة لاحقة.'));
 if(localStorage.getItem('onway_theme')==='light')document.body.classList.add('light');
+setInterval(()=>{if(account&&!document.hidden)loadRequests()},5000);
 async function restoreAccount(){
  try{
   const response=await fetch('/api/account',{method:'GET',credentials:'same-origin'});
