@@ -83,8 +83,32 @@ form.addEventListener('submit',async event=>{event.preventDefault();const messag
     if (url.pathname === "/api/db-health") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       try {
-        await env.DB.prepare("SELECT 1 AS ok").first();
-        return json({ service: "ONWAY D1", status: "connected" });
+        const requiredTables = [
+          "accounts",
+          "account_sessions",
+          "visitors",
+          "contact_requests",
+          "visitor_blocks",
+          "conversations",
+          "scheduled_pauses",
+        ];
+        const rows = await env.DB.prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).all();
+        const present = new Set((rows.results || []).map((row) => row.name));
+        const missingTables = requiredTables.filter((name) => !present.has(name));
+        if (missingTables.length) {
+          return json({
+            service: "ONWAY D1",
+            status: "schema_incomplete",
+            missingTables,
+          }, 503);
+        }
+        return json({
+          service: "ONWAY D1",
+          status: "connected",
+          schema: "ready",
+        });
       } catch {
         return json({ service: "ONWAY D1", status: "unavailable" }, 503);
       }
